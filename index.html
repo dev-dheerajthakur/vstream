@@ -1,0 +1,1078 @@
+<!-- <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VSTREAM</title>
+  <script src="https://cdn.dashjs.org/latest/dash.all.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Unbounded:wght@400;700;900&display=swap');
+
+    :root {
+      --bg: #070809;
+      --surface: #0c0e10;
+      --border: #181c20;
+      --accent: #00e5ff;
+      --accent2: #ff3d71;
+      --text: #cdd5e0;
+      --muted: #3a4455;
+      --done: #00e676;
+      --warn: #ffab40;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'IBM Plex Mono', monospace;
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: 56px 1fr;
+      grid-template-columns: 300px 1fr;
+    }
+
+    topbar {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      padding: 0 1.5rem;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      gap: 1rem;
+    }
+
+    .logo {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 1rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+    }
+    .logo span { color: var(--accent2); }
+
+    .topbar-tag {
+      font-size: 0.6rem;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 0.15rem 0.5rem;
+      border-radius: 2px;
+    }
+
+    aside {
+      border-right: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .upload-zone {
+      padding: 1rem;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .upload-btn {
+      width: 100%;
+      padding: 0.75rem;
+      background: transparent;
+      border: 1px dashed var(--accent);
+      color: var(--accent);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.75rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+      display: block;
+    }
+    .upload-btn:hover { background: rgba(0,229,255,0.06); }
+    input[type="file"] { display: none; }
+
+    .upload-progress { margin-top: 0.75rem; display: none; }
+    .up-name { font-size: 0.65rem; color: var(--muted); margin-bottom: 0.4rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .progress-bar-wrap { background: var(--border); border-radius: 2px; height: 3px; overflow: hidden; }
+    .progress-bar { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.3s ease; width: 0%; }
+    .up-pct { font-size: 0.6rem; color: var(--accent); margin-top: 0.3rem; }
+
+    .library-header {
+      padding: 0.75rem 1rem;
+      font-size: 0.6rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .lib-count { background: var(--accent); color: #000; padding: 0.1rem 0.4rem; border-radius: 2px; font-size: 0.58rem; }
+
+    .video-list { overflow-y: auto; flex: 1; }
+
+    .video-item {
+      padding: 0.85rem 1rem;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .video-item:hover { background: rgba(255,255,255,0.02); }
+    .video-item.active { background: rgba(0,229,255,0.05); border-left: 2px solid var(--accent); }
+
+    .vi-title { font-size: 0.75rem; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 0.3rem; }
+    .video-item.active .vi-title { color: var(--accent); }
+    .vi-meta { display: flex; gap: 0.5rem; align-items: center; }
+
+    .vi-status { font-size: 0.58rem; padding: 0.15rem 0.4rem; border-radius: 2px; }
+    .vi-status.done { background: rgba(0,230,118,0.12); color: var(--done); }
+    .vi-status.processing { background: rgba(255,171,64,0.12); color: var(--warn); }
+    .vi-status.queued { background: rgba(255,255,255,0.06); color: var(--muted); }
+    .vi-status.error { background: rgba(255,61,113,0.12); color: var(--accent2); }
+
+    .vi-qualities { font-size: 0.58rem; color: var(--muted); }
+    .vi-progress { margin-top: 0.4rem; height: 2px; background: var(--border); border-radius: 1px; overflow: hidden; }
+    .vi-progress-fill { height: 100%; background: var(--warn); border-radius: 1px; transition: width 0.5s ease; }
+    .vi-stage { font-size: 0.58rem; color: var(--warn); margin-top: 0.3rem; }
+
+    main { display: flex; flex-direction: column; overflow: hidden; }
+
+    .player-wrap { background: #000; position: relative; flex-shrink: 0; }
+    video { width: 100%; max-height: 58vh; display: block; }
+
+    .no-video {
+      width: 100%; height: 280px;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 0.75rem; color: var(--muted);
+    }
+    .no-video-icon { font-size: 3rem; opacity: 0.2; }
+    .no-video p { font-size: 0.72rem; }
+
+    .quality-badge {
+      position: absolute; top: 0.75rem; right: 0.75rem;
+      background: rgba(0,0,0,0.75); color: var(--accent);
+      font-size: 0.65rem; padding: 0.2rem 0.5rem; border-radius: 3px;
+      display: none;
+    }
+
+    .info-strip {
+      padding: 0.65rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 1rem;
+      flex-shrink: 0;
+    }
+    .now-title {
+      font-family: 'Unbounded', sans-serif;
+      font-size: 0.8rem; font-weight: 700;
+      color: var(--text); flex: 1;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .quality-switcher { display: flex; gap: 0.4rem; }
+    .q-btn {
+      padding: 0.25rem 0.6rem;
+      background: transparent; border: 1px solid var(--border);
+      color: var(--muted); font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.62rem; border-radius: 3px; cursor: pointer;
+      transition: all 0.15s;
+    }
+    .q-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .q-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(0,229,255,0.08); }
+
+    .stats-panel {
+      padding: 0.75rem 1.5rem;
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 0.75rem; border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 0.65rem 0.75rem; }
+    .stat-val { font-family: 'Unbounded', sans-serif; font-size: 1.1rem; font-weight: 700; color: var(--accent); }
+    .stat-key { font-size: 0.55rem; color: var(--muted); margin-top: 0.25rem; text-transform: uppercase; letter-spacing: 0.08em; }
+
+    .seg-log-wrap { flex: 1; overflow-y: auto; padding: 0.75rem 1.5rem; }
+    .seg-log-title { font-size: 0.58rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.75rem; }
+    .seg-log { display: flex; flex-direction: column; gap: 0.3rem; }
+
+    .seg-entry {
+      display: flex; align-items: center; gap: 0.75rem;
+      padding: 0.35rem 0.6rem;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 4px; font-size: 0.62rem;
+      animation: slideIn 0.2s ease;
+    }
+    @keyframes slideIn { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: translateX(0); } }
+
+    .se-num { color: var(--accent); width: 44px; flex-shrink: 0; }
+    .se-type { padding: 0.1rem 0.35rem; border-radius: 2px; font-size: 0.58rem; flex-shrink: 0; }
+    .se-type.video { background: rgba(0,229,255,0.1); color: var(--accent); }
+    .se-type.audio { background: rgba(255,61,113,0.1); color: var(--accent2); }
+    .se-bar-wrap { flex: 1; height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
+    .se-bar { height: 100%; border-radius: 2px; animation: fillBar 0.4s ease forwards; }
+    .se-bar.video { background: var(--accent); }
+    .se-bar.audio { background: var(--accent2); }
+    @keyframes fillBar { from { width: 0; } to { width: 100%; } }
+    .se-size { color: var(--muted); width: 60px; text-align: right; flex-shrink: 0; }
+
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); }
+
+    @media (max-width: 700px) {
+      body { grid-template-columns: 1fr; grid-template-rows: 56px 200px 1fr; }
+      aside { border-right: none; border-bottom: 1px solid var(--border); }
+      .stats-panel { grid-template-columns: repeat(2, 1fr); }
+      video { max-height: 40vw; }
+    }
+  </style>
+</head>
+<body>
+
+<topbar>
+  <div class="logo">V<span>S</span>TREAM</div>
+  <span class="topbar-tag">DASH · 360p / 720p / 1080p · Adaptive</span>
+</topbar>
+
+<aside>
+  <div class="upload-zone">
+    <label class="upload-btn" for="fileInput">+ Upload Video</label>
+    <input type="file" id="fileInput" accept="video/*">
+    <div class="upload-progress" id="uploadProgress">
+      <div class="up-name" id="upName"></div>
+      <div class="progress-bar-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div class="up-pct" id="upPct">0%</div>
+    </div>
+  </div>
+  <div class="library-header">
+    Library <span class="lib-count" id="libCount">0</span>
+  </div>
+  <div class="video-list" id="videoList">
+    <div style="padding:1.5rem 1rem;font-size:0.7rem;color:var(--muted);text-align:center">No videos yet</div>
+  </div>
+</aside>
+
+<main>
+  <div class="player-wrap">
+    <div class="no-video" id="noVideo">
+      <div class="no-video-icon">▶</div>
+      <p>Select a video to play</p>
+    </div>
+    <video id="player" controls style="display:none; min-height: 400px;"></video>
+    <div class="quality-badge" id="qualityBadge">AUTO</div>
+  </div>
+
+  <div class="info-strip">
+    <div class="now-title" id="nowTitle">No video selected</div>
+    <div class="quality-switcher" id="qualitySwitcher"></div>
+  </div>
+
+  <div class="stats-panel">
+    <div class="stat"><div class="stat-val" id="statSegs">0</div><div class="stat-key">Segments loaded</div></div>
+    <div class="stat"><div class="stat-val" id="statBytes">0 MB</div><div class="stat-key">Data received</div></div>
+    <div class="stat"><div class="stat-val" id="statQuality">—</div><div class="stat-key">Current quality</div></div>
+    <div class="stat"><div class="stat-val" id="statBuffer">0s</div><div class="stat-key">Buffer ahead</div></div>
+  </div>
+
+  <div class="seg-log-wrap">
+    <div class="seg-log-title">// segment download log — video + audio streams</div>
+    <div class="seg-log" id="segLog"></div>
+  </div>
+</main>
+
+<script>
+  let dashPlayer = null;
+  let activeVideoId = null;
+  let activeItem = null;
+  let segCount = 0;
+  let totalBytes = 0;
+  let bufferInterval = null;
+  let perfObserver = null;
+
+  // ── Upload ──
+  document.getElementById('fileInput').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const progressEl = document.getElementById('uploadProgress');
+    const bar = document.getElementById('progressBar');
+    const pct = document.getElementById('upPct');
+    const nameEl = document.getElementById('upName');
+
+    progressEl.style.display = 'block';
+    nameEl.textContent = file.name;
+    bar.style.background = 'var(--accent)';
+
+    const formData = new FormData();
+    formData.append('video', file);
+
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/upload');
+
+    xhr.upload.onprogress = (ev) => {
+      const p = Math.round((ev.loaded / ev.total) * 100);
+      bar.style.width = p + '%';
+      pct.textContent = p + '% uploaded';
+    };
+
+    xhr.onload = () => {
+      const data = JSON.parse(xhr.responseText);
+      pct.textContent = 'Processing...';
+      bar.style.width = '100%';
+      bar.style.background = 'var(--warn)';
+      pollStatus(data.id);
+      loadLibrary();
+    };
+
+    xhr.onerror = () => { pct.textContent = 'Upload failed'; };
+    xhr.send(formData);
+    e.target.value = '';
+  });
+
+  // ── Poll processing status ──
+  function pollStatus(id) {
+    const interval = setInterval(async () => {
+      const res = await fetch(`/api/videos/${id}`);
+      const meta = await res.json();
+
+      // Update sidebar item live
+      updateItemInList(meta);
+
+      if (meta.status === 'done' || meta.status === 'error') {
+        clearInterval(interval);
+        document.getElementById('uploadProgress').style.display = 'none';
+        document.getElementById('progressBar').style.width = '0%';
+        loadLibrary();
+      }
+    }, 2000);
+  }
+
+  function updateItemInList(meta) {
+    const item = document.getElementById(`item-${meta.id}`);
+    if (!item) return;
+    const fill = item.querySelector('.vi-progress-fill');
+    const stage = item.querySelector('.vi-stage');
+    const status = item.querySelector('.vi-status');
+    if (fill) fill.style.width = meta.progress + '%';
+    if (stage) stage.textContent = meta.stage;
+    if (status) { status.textContent = meta.status; status.className = `vi-status ${meta.status}`; }
+    const qualEl = item.querySelector('.vi-qualities');
+    if (qualEl) qualEl.textContent = meta.qualities.join(' · ') || '—';
+  }
+
+  // ── Library ──
+  async function loadLibrary() {
+    const res = await fetch('/api/videos');
+    const videos = await res.json();
+    const list = document.getElementById('videoList');
+    document.getElementById('libCount').textContent = videos.length;
+
+    if (videos.length === 0) {
+      list.innerHTML = '<div style="padding:1.5rem 1rem;font-size:0.7rem;color:var(--muted);text-align:center">No videos yet</div>';
+      return;
+    }
+
+    list.innerHTML = '';
+    videos.forEach(v => {
+      const item = document.createElement('div');
+      item.className = 'video-item' + (v.id === activeVideoId ? ' active' : '');
+      item.id = `item-${v.id}`;
+
+      item.innerHTML = `
+        <div class="vi-title">${v.title}</div>
+        <div class="vi-meta">
+          <span class="vi-status ${v.status}">${v.status}</span>
+          <span class="vi-qualities">${v.qualities.join(' · ') || '—'}</span>
+        </div>
+        ${v.status === 'processing' || v.status === 'queued' ? `
+          <div class="vi-progress"><div class="vi-progress-fill" style="width:${v.progress}%"></div></div>
+          <div class="vi-stage">${v.stage}</div>
+        ` : ''}
+      `;
+
+      if (v.status === 'done') item.onclick = () => playVideo(v, item);
+      list.appendChild(item);
+    });
+  }
+
+  // ── Play ──
+  function playVideo(meta, item) {
+    if (activeItem) activeItem.classList.remove('active');
+    activeItem = item;
+    item.classList.add('active');
+    activeVideoId = meta.id;
+
+    resetPlayer();
+
+    const video = document.getElementById('player');
+    document.getElementById('noVideo').style.display = 'none';
+    video.style.display = 'block';
+    document.getElementById('nowTitle').textContent = meta.title;
+
+    buildQualitySwitcher(meta.qualities);
+
+    // Init dash.js
+    dashPlayer = dashjs.MediaPlayer().create();
+    dashPlayer.initialize(video, `/dash/${meta.id}/master.mpd`, true);
+
+    dashPlayer.updateSettings({
+      streaming: {
+        buffer: {
+          fastSwitchEnabled: true,
+          bufferToKeep: 30,
+          bufferAheadToKeep: 60,
+        },
+        abr: { autoSwitchBitrate: { video: true, audio: true } },
+      },
+    });
+
+    dashPlayer.on(dashjs.MediaPlayer.events.QUALITY_CHANGE_RENDERED, (e) => {
+      const bitrates = dashPlayer.getBitrateInfoListFor('video');
+      if (bitrates && bitrates[e.newQuality]) {
+        const h = bitrates[e.newQuality].height;
+        const label = h >= 1080 ? '1080p' : h >= 720 ? '720p' : '360p';
+        document.getElementById('statQuality').textContent = label;
+        document.getElementById('qualityBadge').textContent = label;
+        document.getElementById('qualityBadge').style.display = 'block';
+      }
+    });
+
+    // Segment monitor
+    if (perfObserver) perfObserver.disconnect();
+    perfObserver = new PerformanceObserver((list) => {
+      list.getEntries().forEach(entry => {
+        if (!entry.name.includes('/dash/')) return;
+        const bytes = entry.transferSize || entry.encodedBodySize || 0;
+        if (bytes < 500) return;
+        const isAudio = entry.name.includes('.m4a');
+        segCount++;
+        totalBytes += bytes;
+        document.getElementById('statSegs').textContent = segCount;
+        document.getElementById('statBytes').textContent = formatBytes(totalBytes);
+        addSegEntry(segCount, isAudio ? 'audio' : 'video', bytes);
+      });
+    });
+    perfObserver.observe({ entryTypes: ['resource'] });
+
+    // Buffer monitor
+    bufferInterval = setInterval(() => {
+      try {
+        const buf = dashPlayer?.getDashMetrics()?.getCurrentBufferLevel('video') || 0;
+        document.getElementById('statBuffer').textContent = Math.round(buf) + 's';
+      } catch {}
+    }, 1000);
+  }
+
+  function buildQualitySwitcher(qualities) {
+    const sw = document.getElementById('qualitySwitcher');
+    sw.innerHTML = '';
+
+    const autoBtn = document.createElement('button');
+    autoBtn.className = 'q-btn active';
+    autoBtn.textContent = 'AUTO';
+    autoBtn.onclick = () => {
+      dashPlayer?.updateSettings({ streaming: { abr: { autoSwitchBitrate: { video: true } } } });
+      sw.querySelectorAll('.q-btn').forEach(b => b.classList.remove('active'));
+      autoBtn.classList.add('active');
+    };
+    sw.appendChild(autoBtn);
+
+    qualities.forEach(q => {
+      const btn = document.createElement('button');
+      btn.className = 'q-btn';
+      btn.textContent = q;
+      btn.onclick = () => {
+        const bitrates = dashPlayer?.getBitrateInfoListFor('video') || [];
+        const height = parseInt(q);
+        const idx = bitrates.findIndex(b => b.height === height);
+        if (idx >= 0) {
+          dashPlayer.updateSettings({ streaming: { abr: { autoSwitchBitrate: { video: false } } } });
+          dashPlayer.setQualityFor('video', idx);
+        }
+        sw.querySelectorAll('.q-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      };
+      sw.appendChild(btn);
+    });
+  }
+
+  function addSegEntry(num, type, bytes) {
+    const log = document.getElementById('segLog');
+    const entry = document.createElement('div');
+    entry.className = 'seg-entry';
+    entry.innerHTML = `
+      <span class="se-num">#${String(num).padStart(3, '0')}</span>
+      <span class="se-type ${type}">${type}</span>
+      <div class="se-bar-wrap"><div class="se-bar ${type}"></div></div>
+      <span class="se-size">${formatBytes(bytes)}</span>
+    `;
+    log.insertBefore(entry, log.firstChild);
+    while (log.children.length > 50) log.removeChild(log.lastChild);
+  }
+
+  function resetPlayer() {
+    if (dashPlayer) { try { dashPlayer.destroy(); } catch {} dashPlayer = null; }
+    if (perfObserver) { perfObserver.disconnect(); perfObserver = null; }
+    clearInterval(bufferInterval);
+    segCount = 0; totalBytes = 0;
+    document.getElementById('statSegs').textContent = '0';
+    document.getElementById('statBytes').textContent = '0 MB';
+    document.getElementById('statQuality').textContent = '—';
+    document.getElementById('statBuffer').textContent = '0s';
+    document.getElementById('segLog').innerHTML = '';
+    document.getElementById('qualitySwitcher').innerHTML = '';
+    document.getElementById('qualityBadge').style.display = 'none';
+  }
+
+  function formatBytes(b) {
+    if (b >= 1024 * 1024 * 1024) return (b / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+    if (b >= 1024 * 1024) return (b / 1024 / 1024).toFixed(1) + ' MB';
+    if (b >= 1024) return (b / 1024).toFixed(0) + ' KB';
+    return b + ' B';
+  }
+
+  loadLibrary();
+  setInterval(loadLibrary, 4000);
+</script>
+</body>
+</html> -->
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VSTREAM</title>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Unbounded:wght@400;700;900&display=swap');
+
+    :root {
+      --bg: #070809;
+      --surface: #0c0e10;
+      --border: #181c20;
+      --accent: #00e5ff;
+      --accent2: #ff3d71;
+      --text: #cdd5e0;
+      --muted: #3a4455;
+      --done: #00e676;
+      --warn: #ffab40;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'IBM Plex Mono', monospace;
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: 56px 1fr;
+      grid-template-columns: 300px 1fr;
+    }
+
+    topbar {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      padding: 0 1.5rem;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      gap: 1rem;
+    }
+
+    .logo { font-family: 'Unbounded', sans-serif; font-size: 1rem; font-weight: 900; letter-spacing: 0.08em; color: var(--accent); }
+    .logo span { color: var(--accent2); }
+    .topbar-tag { font-size: 0.6rem; color: var(--muted); border: 1px solid var(--border); padding: 0.15rem 0.5rem; border-radius: 2px; }
+
+    aside {
+      border-right: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .upload-zone { padding: 1rem; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+
+    .upload-btn {
+      width: 100%; padding: 0.75rem;
+      background: transparent; border: 1px dashed var(--accent);
+      color: var(--accent); font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.75rem; border-radius: 6px; cursor: pointer;
+      transition: all 0.2s; text-align: center; display: block;
+    }
+    .upload-btn:hover { background: rgba(0,229,255,0.06); }
+    input[type="file"] { display: none; }
+
+    .upload-progress { margin-top: 0.75rem; display: none; }
+    .up-name { font-size: 0.65rem; color: var(--muted); margin-bottom: 0.4rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .progress-bar-wrap { background: var(--border); border-radius: 2px; height: 3px; overflow: hidden; }
+    .progress-bar { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.3s ease; width: 0%; }
+    .up-pct { font-size: 0.6rem; color: var(--accent); margin-top: 0.3rem; }
+
+    .library-header {
+      padding: 0.75rem 1rem; font-size: 0.6rem; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.12em;
+      border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; flex-shrink: 0;
+    }
+    .lib-count { background: var(--accent); color: #000; padding: 0.1rem 0.4rem; border-radius: 2px; font-size: 0.58rem; }
+
+    .video-list { overflow-y: auto; flex: 1; }
+
+    .video-item {
+      padding: 0.85rem 1rem; border-bottom: 1px solid var(--border);
+      cursor: pointer; transition: background 0.15s;
+    }
+    .video-item:hover { background: rgba(255,255,255,0.02); }
+    .video-item.active { background: rgba(0,229,255,0.05); border-left: 2px solid var(--accent); }
+    .vi-title { font-size: 0.75rem; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 0.3rem; }
+    .video-item.active .vi-title { color: var(--accent); }
+    .vi-meta { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+    .vi-status { font-size: 0.58rem; padding: 0.15rem 0.4rem; border-radius: 2px; }
+    .vi-status.done { background: rgba(0,230,118,0.12); color: var(--done); }
+    .vi-status.processing { background: rgba(255,171,64,0.12); color: var(--warn); }
+    .vi-status.queued { background: rgba(255,255,255,0.06); color: var(--muted); }
+    .vi-status.error { background: rgba(255,61,113,0.12); color: var(--accent2); }
+    .vi-qualities { font-size: 0.58rem; color: var(--muted); }
+    .vi-progress { margin-top: 0.4rem; height: 2px; background: var(--border); border-radius: 1px; overflow: hidden; }
+    .vi-progress-fill { height: 100%; background: var(--warn); border-radius: 1px; transition: width 0.5s ease; }
+    .vi-stage { font-size: 0.58rem; color: var(--warn); margin-top: 0.3rem; }
+
+    main { display: flex; flex-direction: column; overflow: hidden; }
+
+    .player-wrap { background: #000; position: relative; flex-shrink: 0; }
+    video { width: 100%; max-height: 58vh; display: block; background: #000; }
+
+    .no-video {
+      width: 100%; height: 280px;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 0.75rem; color: var(--muted);
+    }
+    .no-video-icon { font-size: 3rem; opacity: 0.2; }
+    .no-video p { font-size: 0.72rem; }
+
+    .quality-badge {
+      position: absolute; top: 0.75rem; right: 0.75rem;
+      background: rgba(0,0,0,0.75); color: var(--accent);
+      font-size: 0.65rem; padding: 0.2rem 0.5rem; border-radius: 3px;
+      display: none; font-family: 'IBM Plex Mono', monospace;
+    }
+
+    .info-strip {
+      padding: 0.65rem 1.5rem; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 1rem; flex-shrink: 0;
+    }
+    .now-title {
+      font-family: 'Unbounded', sans-serif; font-size: 0.8rem; font-weight: 700;
+      color: var(--text); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .quality-switcher { display: flex; gap: 0.4rem; }
+    .q-btn {
+      padding: 0.25rem 0.6rem; background: transparent;
+      border: 1px solid var(--border); color: var(--muted);
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.62rem;
+      border-radius: 3px; cursor: pointer; transition: all 0.15s;
+    }
+    .q-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .q-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(0,229,255,0.08); }
+
+    .stats-panel {
+      padding: 0.75rem 1.5rem;
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 0.75rem; border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 0.65rem 0.75rem; }
+    .stat-val { font-family: 'Unbounded', sans-serif; font-size: 1.1rem; font-weight: 700; color: var(--accent); }
+    .stat-key { font-size: 0.55rem; color: var(--muted); margin-top: 0.25rem; text-transform: uppercase; letter-spacing: 0.08em; }
+
+    .seg-log-wrap { flex: 1; overflow-y: auto; padding: 0.75rem 1.5rem; }
+    .seg-log-title { font-size: 0.58rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.75rem; }
+    .seg-log { display: flex; flex-direction: column; gap: 0.3rem; }
+
+    .seg-entry {
+      display: flex; align-items: center; gap: 0.75rem;
+      padding: 0.35rem 0.6rem; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 4px;
+      font-size: 0.62rem; animation: slideIn 0.2s ease;
+    }
+    @keyframes slideIn { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; } }
+
+    .se-num { color: var(--accent); width: 44px; flex-shrink: 0; }
+    .se-quality { padding: 0.1rem 0.35rem; border-radius: 2px; font-size: 0.58rem; flex-shrink: 0; background: rgba(0,229,255,0.1); color: var(--accent); }
+    .se-bar-wrap { flex: 1; height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
+    .se-bar { height: 100%; background: var(--accent); border-radius: 2px; animation: fillBar 0.4s ease forwards; }
+    @keyframes fillBar { from { width: 0; } to { width: 100%; } }
+    .se-size { color: var(--muted); width: 60px; text-align: right; flex-shrink: 0; }
+
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); }
+
+    @media (max-width: 700px) {
+      body { grid-template-columns: 1fr; grid-template-rows: 56px 200px 1fr; }
+      aside { border-right: none; border-bottom: 1px solid var(--border); }
+      .stats-panel { grid-template-columns: repeat(2, 1fr); }
+      video { max-height: 40vw; }
+    }
+  </style>
+</head>
+<body>
+
+<topbar>
+  <div class="logo">V<span>S</span>TREAM</div>
+  <span class="topbar-tag">HLS · 360p / 720p / 1080p · Adaptive</span>
+</topbar>
+
+<aside>
+  <div class="upload-zone">
+    <label class="upload-btn" for="fileInput">+ Upload Video</label>
+    <input type="file" id="fileInput" accept="video/*">
+    <div class="upload-progress" id="uploadProgress">
+      <div class="up-name" id="upName"></div>
+      <div class="progress-bar-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div class="up-pct" id="upPct">0%</div>
+    </div>
+  </div>
+  <div class="library-header">
+    Library <span class="lib-count" id="libCount">0</span>
+  </div>
+  <div class="video-list" id="videoList">
+    <div style="padding:1.5rem 1rem;font-size:0.7rem;color:var(--muted);text-align:center">No videos yet</div>
+  </div>
+</aside>
+
+<main>
+  <div class="player-wrap">
+    <div class="no-video" id="noVideo">
+      <div class="no-video-icon">▶</div>
+      <p>Select a video to play</p>
+    </div>
+    <video id="player" controls style="display:none"></video>
+    <div class="quality-badge" id="qualityBadge"></div>
+  </div>
+
+  <div class="info-strip">
+    <div class="now-title" id="nowTitle">No video selected</div>
+    <div class="quality-switcher" id="qualitySwitcher"></div>
+  </div>
+
+  <div class="stats-panel">
+    <div class="stat"><div class="stat-val" id="statSegs">0</div><div class="stat-key">Segments loaded</div></div>
+    <div class="stat"><div class="stat-val" id="statBytes">0 MB</div><div class="stat-key">Data received</div></div>
+    <div class="stat"><div class="stat-val" id="statQuality">—</div><div class="stat-key">Current quality</div></div>
+    <div class="stat"><div class="stat-val" id="statBuffer">0s</div><div class="stat-key">Buffer ahead</div></div>
+  </div>
+
+  <div class="seg-log-wrap">
+    <div class="seg-log-title">// segment download log</div>
+    <div class="seg-log" id="segLog"></div>
+  </div>
+</main>
+
+<script>
+  let hlsInstance = null;
+  let activeVideoId = null;
+  let activeItem = null;
+  let segCount = 0;
+  let totalBytes = 0;
+  let bufferInterval = null;
+  let perfObserver = null;
+  let currentMeta = null;
+
+  // ── Upload ──
+  document.getElementById('fileInput').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const progressEl = document.getElementById('uploadProgress');
+    const bar = document.getElementById('progressBar');
+    const pct = document.getElementById('upPct');
+    const nameEl = document.getElementById('upName');
+
+    progressEl.style.display = 'block';
+    nameEl.textContent = file.name;
+    bar.style.width = '0%';
+    bar.style.background = 'var(--accent)';
+
+    const formData = new FormData();
+    formData.append('video', file);
+
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/upload');
+
+    xhr.upload.onprogress = (ev) => {
+      const p = Math.round((ev.loaded / ev.total) * 100);
+      bar.style.width = p + '%';
+      pct.textContent = p + '% uploaded';
+    };
+
+    xhr.onload = () => {
+      const data = JSON.parse(xhr.responseText);
+      pct.textContent = 'Processing...';
+      bar.style.width = '100%';
+      bar.style.background = 'var(--warn)';
+      pollStatus(data.id);
+      loadLibrary();
+    };
+
+    xhr.onerror = () => { pct.textContent = 'Upload failed'; };
+    xhr.send(formData);
+    e.target.value = '';
+  });
+
+  function pollStatus(id) {
+    const interval = setInterval(async () => {
+      const res = await fetch(`/api/videos/${id}`);
+      const meta = await res.json();
+      updateItemInList(meta);
+
+      if (meta.status === 'done' || meta.status === 'error') {
+        clearInterval(interval);
+        document.getElementById('uploadProgress').style.display = 'none';
+        document.getElementById('progressBar').style.width = '0%';
+        document.getElementById('progressBar').style.background = 'var(--accent)';
+        loadLibrary();
+      }
+    }, 2000);
+  }
+
+  function updateItemInList(meta) {
+    const item = document.getElementById(`item-${meta.id}`);
+    if (!item) return;
+    const fill = item.querySelector('.vi-progress-fill');
+    const stage = item.querySelector('.vi-stage');
+    const status = item.querySelector('.vi-status');
+    const quals = item.querySelector('.vi-qualities');
+    if (fill) fill.style.width = meta.progress + '%';
+    if (stage) stage.textContent = meta.stage;
+    if (status) { status.textContent = meta.status; status.className = `vi-status ${meta.status}`; }
+    if (quals) quals.textContent = meta.qualities.join(' · ') || '—';
+  }
+
+  // ── Library ──
+  async function loadLibrary() {
+    const res = await fetch('/api/videos');
+    const videos = await res.json();
+    const list = document.getElementById('videoList');
+    document.getElementById('libCount').textContent = videos.length;
+
+    if (videos.length === 0) {
+      list.innerHTML = '<div style="padding:1.5rem 1rem;font-size:0.7rem;color:var(--muted);text-align:center">No videos yet</div>';
+      return;
+    }
+
+    list.innerHTML = '';
+    videos.forEach(v => {
+      const item = document.createElement('div');
+      item.className = 'video-item' + (v.id === activeVideoId ? ' active' : '');
+      item.id = `item-${v.id}`;
+
+      item.innerHTML = `
+        <div class="vi-title">${v.title}</div>
+        <div class="vi-meta">
+          <span class="vi-status ${v.status}">${v.status}</span>
+          <span class="vi-qualities">${v.qualities.join(' · ') || '—'}</span>
+        </div>
+        ${(v.status === 'processing' || v.status === 'queued') ? `
+          <div class="vi-progress"><div class="vi-progress-fill" style="width:${v.progress}%"></div></div>
+          <div class="vi-stage">${v.stage}</div>
+        ` : ''}
+      `;
+
+      if (v.status === 'done') item.onclick = () => playVideo(v, item);
+      list.appendChild(item);
+    });
+  }
+
+  // ── Play ──
+  function playVideo(meta, item) {
+    if (activeItem) activeItem.classList.remove('active');
+    activeItem = item;
+    item.classList.add('active');
+    activeVideoId = meta.id;
+    currentMeta = meta;
+
+    resetPlayer();
+
+    const video = document.getElementById('player');
+    document.getElementById('noVideo').style.display = 'none';
+    video.style.display = 'block';
+    document.getElementById('nowTitle').textContent = meta.title;
+
+    const masterUrl = `/hls/${meta.id}/master.m3u8`;
+
+    if (Hls.isSupported()) {
+      hlsInstance = new Hls({
+        startLevel: -1,                  // auto quality on start
+        capLevelToPlayerSize: true,      // don't load 1080p on small screen
+        maxBufferLength: 60,             // buffer 60 seconds ahead
+        maxMaxBufferLength: 120,
+        lowLatencyMode: false,
+      });
+
+      hlsInstance.loadSource(masterUrl);
+      hlsInstance.attachMedia(video);
+
+      hlsInstance.on(Hls.Events.MANIFEST_PARSED, (event, data) => {
+        console.log('Manifest parsed, levels:', data.levels);
+        buildQualitySwitcher(data.levels);
+        video.play().catch(() => {});
+      });
+
+      hlsInstance.on(Hls.Events.LEVEL_SWITCHED, (event, data) => {
+        const levels = hlsInstance.levels;
+        if (levels[data.level]) {
+          const h = levels[data.level].height;
+          const label = h >= 1080 ? '1080p' : h >= 720 ? '720p' : '360p';
+          document.getElementById('statQuality').textContent = label;
+          const badge = document.getElementById('qualityBadge');
+          badge.textContent = label;
+          badge.style.display = 'block';
+        }
+      });
+
+      hlsInstance.on(Hls.Events.FRAG_LOADED, (event, data) => {
+        const bytes = data.frag.stats.loaded || 0;
+        if (bytes < 100) return;
+        segCount++;
+        totalBytes += bytes;
+        const level = hlsInstance.levels[data.frag.level];
+        const qualLabel = level ? (level.height >= 1080 ? '1080p' : level.height >= 720 ? '720p' : '360p') : '?';
+        document.getElementById('statSegs').textContent = segCount;
+        document.getElementById('statBytes').textContent = formatBytes(totalBytes);
+        addSegEntry(segCount, qualLabel, bytes);
+      });
+
+      hlsInstance.on(Hls.Events.ERROR, (event, data) => {
+        console.error('HLS error:', data.type, data.details, data);
+        if (data.fatal) {
+          document.getElementById('nowTitle').textContent = `Error: ${data.details}`;
+        }
+      });
+
+    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+      // Safari — native HLS
+      video.src = masterUrl;
+      video.play().catch(() => {});
+    }
+
+    // Buffer monitor
+    bufferInterval = setInterval(() => {
+      if (!video) return;
+      const buf = video.buffered.length
+        ? video.buffered.end(video.buffered.length - 1) - video.currentTime
+        : 0;
+      document.getElementById('statBuffer').textContent = Math.max(0, Math.round(buf)) + 's';
+    }, 1000);
+  }
+
+  function buildQualitySwitcher(levels) {
+    const sw = document.getElementById('qualitySwitcher');
+    sw.innerHTML = '';
+
+    const autoBtn = document.createElement('button');
+    autoBtn.className = 'q-btn active';
+    autoBtn.textContent = 'AUTO';
+    autoBtn.onclick = () => {
+      if (hlsInstance) hlsInstance.currentLevel = -1;
+      sw.querySelectorAll('.q-btn').forEach(b => b.classList.remove('active'));
+      autoBtn.classList.add('active');
+    };
+    sw.appendChild(autoBtn);
+
+    levels.forEach((level, idx) => {
+      const label = level.height >= 1080 ? '1080p' : level.height >= 720 ? '720p' : '360p';
+      const btn = document.createElement('button');
+      btn.className = 'q-btn';
+      btn.textContent = label;
+      btn.onclick = () => {
+        if (hlsInstance) hlsInstance.currentLevel = idx;
+        sw.querySelectorAll('.q-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      };
+      sw.appendChild(btn);
+    });
+  }
+
+  function addSegEntry(num, quality, bytes) {
+    const log = document.getElementById('segLog');
+    const entry = document.createElement('div');
+    entry.className = 'seg-entry';
+    entry.innerHTML = `
+      <span class="se-num">#${String(num).padStart(3, '0')}</span>
+      <span class="se-quality">${quality}</span>
+      <div class="se-bar-wrap"><div class="se-bar"></div></div>
+      <span class="se-size">${formatBytes(bytes)}</span>
+    `;
+    log.insertBefore(entry, log.firstChild);
+    while (log.children.length > 50) log.removeChild(log.lastChild);
+  }
+
+  function resetPlayer() {
+    if (hlsInstance) { try { hlsInstance.destroy(); } catch {} hlsInstance = null; }
+    clearInterval(bufferInterval);
+    segCount = 0; totalBytes = 0;
+    document.getElementById('statSegs').textContent = '0';
+    document.getElementById('statBytes').textContent = '0 MB';
+    document.getElementById('statQuality').textContent = '—';
+    document.getElementById('statBuffer').textContent = '0s';
+    document.getElementById('segLog').innerHTML = '';
+    document.getElementById('qualitySwitcher').innerHTML = '';
+    document.getElementById('qualityBadge').style.display = 'none';
+    const video = document.getElementById('player');
+    video.pause();
+    video.src = '';
+  }
+
+  function formatBytes(b) {
+    if (b >= 1024 * 1024 * 1024) return (b / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+    if (b >= 1024 * 1024) return (b / 1024 / 1024).toFixed(1) + ' MB';
+    if (b >= 1024) return (b / 1024).toFixed(0) + ' KB';
+    return b + ' B';
+  }
+
+  loadLibrary();
+  setInterval(loadLibrary, 4000);
+</script>
+</body>
+</html>
